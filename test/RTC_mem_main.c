@@ -10,6 +10,8 @@
 #include "esp_netif_sntp.h" // for getting current time
 #include "esp_sntp.h"
 
+
+
 // TODO: Figure out how to store a state variable into memory.
 RTC_DATA_ATTR int state = 0;
 
@@ -34,7 +36,7 @@ void app_main() {
         localtime_r(&now, &timeinfo);
         strftime(time_buffer, sizeof(time_buffer), "%c", &timeinfo);
         printf("Current time in UTC: %s\n", time_buffer);
-        printf("State is: %d", state);
+        printf("State is: %d\n", state);
         state++;
         
         // Go to sleep for 3 sec

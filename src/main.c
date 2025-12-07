@@ -7,12 +7,18 @@
 #include "driver/gpio.h" // GPIO pin controls
 #include "math.h" // For calculating logarithms
 #include "driver/i2c_master.h"
+#include "time.h"
+#include "esp_sleep.h" // for sleep modes
+#include "esp_netif_sntp.h" // for getting current time
+#include "esp_sntp.h"
 
 // For connecting to server via MQTT
 #include "nvs_flash.h"
 #include "esp_netif.h"
 #include "mqtt_client.h"
 #include "minimal_wifi.h"
+
+
 
 // Wifi constants
 #define WIFI_SSID      "Tufts_Wireless"
@@ -27,6 +33,14 @@
 // For I2C Communication
 #define I2C_MASTER_SCL_IO 3
 #define I2C_MASTER_SDA_IO 2
+
+// # of Measurements
+RTC_DATA_ATTR int state = 0;
+
+// Values Collected
+RTC_DATA_ATTR int time_measurement[24] = {0};
+RTC_DATA_ATTR float temp[24] = {0};
+
 
 
 void app_main() {
@@ -52,6 +66,8 @@ void app_main() {
     i2c_master_dev_handle_t dev_handle;
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
 
+
+
     /* Set up Wifi for MQTT Communication */
         // Enable Flash (aka non-volatile storage, NVS)
     esp_err_t ret = nvs_flash_init();
@@ -75,27 +91,63 @@ void app_main() {
     esp_mqtt_client_handle_t client = esp_mqtt_client_init(&mqtt_cfg);
     esp_mqtt_client_start(client);
 
+    // Setup only if state is zero
+    if (state == 0) {
+        // Time Setup
+        struct timeval time_init;
+        time_init.tv_sec = 1764116241; // This needs to be changed every time we flash...
+        settimeofday(&time_init, NULL); // not bothering with timezones rn, it's in UTC
+
+        printf("DONE SETTING UP!\n");
+    }
+
     while(1){
-        // Try to read from the IC
-        uint8_t temp_data[2] = {0};
-        esp_err_t i2c_error = i2c_master_receive(dev_handle, temp_data, 2, -1);
-        if (i2c_error != ESP_OK) {
-            printf("I2C read failure: %s\n", esp_err_to_name(i2c_error));
+        if (state >= 24) {
+            for(int i = 0; i <24; i++){
+                printf("[%d]: Time: %d, Temp: %f\n", i, time_measurement[i], temp[i]);
+            }
+        } else {
+            // Try to read from the IC
+            uint8_t temp_data[2] = {0};
+            esp_err_t i2c_error = i2c_master_receive(dev_handle, temp_data, 2, -1);
+            if (i2c_error != ESP_OK) {
+                printf("I2C read failure: %s\n", esp_err_to_name(i2c_error));
+            }
+
+            // Get rid of least significant four bits and put the reading into a variable
+            uint16_t raw_reading;
+            raw_reading = temp_data[0] << 4;
+            raw_reading = raw_reading | (temp_data[1] >> 4);
+            float ic_temp = 0.0625 * raw_reading; // Convert reading to Celsius
+            printf("State: %d, IC Temp: %.4f C\n", state, ic_temp);
+
+            // Send reading to server
+            // char ic_output[50];
+            // sprintf(ic_output, "%.4f", ic_temp); // save output float as a string
+            // esp_mqtt_client_publish(client, "jgarci21/iteration1/ic_temp", ic_output, 0, 0, 0);
+
+            // // Wait 10 seconds before reading again
+            // vTaskDelay(10000 / portTICK_PERIOD_MS);
+
+            // Get the current time
+            time_t now;
+            struct tm timeinfo;
+            //char time_buffer[64] = {0};
+
+            time(&now);
+            localtime_r(&now, &timeinfo);
+            temp[state] = ic_temp;
+            time_measurement[state] = now;
+            //strftime(time_buffer, sizeof(time_buffer), "%c", &timeinfo);
         }
+        state++;
 
-        // Get rid of least significant four bits and put the reading into a variable
-        uint16_t raw_reading;
-        raw_reading = temp_data[0] << 4;
-        raw_reading = raw_reading | (temp_data[1] >> 4);
-        float ic_temp = 0.0625 * raw_reading; // Convert reading to Celsius
-        printf("IC Temp: %.4f C\n", ic_temp);
+        // Go to sleep for 1 sec
+        esp_sleep_enable_timer_wakeup(1000000);  
+        esp_deep_sleep_start();
 
-        // Send reading to server
-        char ic_output[50];
-        sprintf(ic_output, "%.4f", ic_temp); // save output float as a string
-        esp_mqtt_client_publish(client, "jgarci21/iteration1/ic_temp", ic_output, 0, 0, 0);
+        
 
-        // Wait 10 seconds before reading again
-        vTaskDelay(10000 / portTICK_PERIOD_MS);
+
     }
 }
