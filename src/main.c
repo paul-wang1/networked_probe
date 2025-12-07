@@ -20,9 +20,9 @@
 
 #define BROKER_URI "mqtt://bell-mqtt.eecs.tufts.edu"
 
-#define GPIO_BASE_ADDR (0x60004000) // Base Address for GPIO Registers
-#define GPIO_OUT_W1TS_REG (GPIO_BASE_ADDR + 0x0008) // GPIO Set Register
-#define GPIO_OUT_W1TC_REG (GPIO_BASE_ADDR + 0x000C) // GPIO Clear Register
+// #define GPIO_BASE_ADDR (0x60004000) // Base Address for GPIO Registers
+// #define GPIO_OUT_W1TS_REG (GPIO_BASE_ADDR + 0x0008) // GPIO Set Register
+// #define GPIO_OUT_W1TC_REG (GPIO_BASE_ADDR + 0x000C) // GPIO Clear Register
 
 // For I2C Communication
 #define I2C_MASTER_SCL_IO 3
@@ -30,10 +30,10 @@
 
 
 void app_main() {
-    // Set up the I2C Connection
+    /* Set up the I2C Connection */
     i2c_master_bus_config_t i2c_mst_config = {
         .clk_source = I2C_CLK_SRC_DEFAULT,
-        .i2c_port = -1, // pick default
+        .i2c_port = I2C_NUM_0, // pick default
         .scl_io_num = I2C_MASTER_SCL_IO,
         .sda_io_num = I2C_MASTER_SDA_IO,
         .glitch_ignore_cnt = 7,
@@ -76,9 +76,12 @@ void app_main() {
     esp_mqtt_client_start(client);
 
     while(1){
-        //read from the IC
+        // Try to read from the IC
         uint8_t temp_data[2] = {0};
-        i2c_master_receive(dev_handle, temp_data, 2, -1);
+        esp_err_t i2c_error = i2c_master_receive(dev_handle, temp_data, 2, -1);
+        if (i2c_error != ESP_OK) {
+            printf("I2C read failure: %s\n", esp_err_to_name(i2c_error));
+        }
 
         // Get rid of least significant four bits and put the reading into a variable
         uint16_t raw_reading;
@@ -87,11 +90,12 @@ void app_main() {
         float ic_temp = 0.0625 * raw_reading; // Convert reading to Celsius
         printf("IC Temp: %.4f C\n", ic_temp);
 
-        // send reading to server
+        // Send reading to server
         char ic_output[50];
         sprintf(ic_output, "%.4f", ic_temp); // save output float as a string
         esp_mqtt_client_publish(client, "jgarci21/iteration1/ic_temp", ic_output, 0, 0, 0);
 
+        // Wait 10 seconds before reading again
         vTaskDelay(10000 / portTICK_PERIOD_MS);
     }
 }
