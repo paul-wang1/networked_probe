@@ -9,7 +9,7 @@
 #include "freertos/task.h" // Used for timer delay
 #include "driver/gpio.h" // GPIO pin controls
 
-// I2D
+// I2C
 #include "driver/i2c_master.h"
 
 // Sleep Modes
@@ -44,7 +44,7 @@ RTC_DATA_ATTR int state = 0;
 RTC_DATA_ATTR int time_measurement[24] = {0};
 RTC_DATA_ATTR float temp[24] = {0};
 
-/**** Global Constants and Variables ****/
+/**** Main ****/
 
 void app_main() {
     /* Set up the I2C Connection */
@@ -61,8 +61,8 @@ void app_main() {
 
     i2c_device_config_t dev_cfg = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = 0x48, // Address of temp IC when ADD0 is grounded
-        .scl_speed_hz = 100000, // 100kHz
+        .device_address  = 0x48, // Address of temp IC when ADD0 is grounded
+        .scl_speed_hz    = 100000, // 100kHz
     };
     i2c_master_dev_handle_t dev_handle;
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
@@ -75,15 +75,10 @@ void app_main() {
       ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
-
-    // Normally we'd need to initialize the event loop and the network stack,
-    // but both of these will be done when we connect to WiFi.
     printf("Connecting to WiFi...");
     wifi_connect(WIFI_SSID, WIFI_PASS);
 
     // Initialize the MQTT client
-    // Read the documentation for more information on what you can configure:
-    // https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/protocols/mqtt.html
     esp_mqtt_client_config_t mqtt_cfg = {
         .broker.address.uri = BROKER_URI,
     };
