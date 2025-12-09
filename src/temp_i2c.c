@@ -21,7 +21,6 @@ void i2c_temp_init(i2c_master_dev_handle_t *dev_handle) {
     // Use the dev_handle passed in since we need it to read/write to the temp IC
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, dev_handle));
 
-
     // Original code for reading from continuous^^:
     // i2c_master_dev_handle_t dev_handle;
     // ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
@@ -66,10 +65,9 @@ float read_oneshot(i2c_master_dev_handle_t *dev_handle) {
     // Set pointer register back to the one for reading
     write_buffer[0] = READ_ADDR;
     i2c_error = i2c_master_transmit(*dev_handle, 
-                                              write_buffer, 
-                                              1,   // only do the first byte
-                                              10); // ms before timeout
-
+                                    write_buffer, 
+                                    1,   // only do the first byte
+                                    10); // ms before timeout
     if (i2c_error != ESP_OK) {
         printf("I2C pointer change failure: %s\n", esp_err_to_name(i2c_error));
     }
@@ -91,7 +89,7 @@ float read_oneshot(i2c_master_dev_handle_t *dev_handle) {
 
     // Quick check for negative number. If the raw reading's most significant bit
     // is 1, then we have a negative value and need to extend the sign bit in order
-    // for the float multiplication to interpret this as a negative value
+    // for the final float multiplication to interpret this as a negative value
     if (raw_reading & 0x800) { 
         raw_reading = raw_reading | 0xF000; // Make the most significant 4 bits into 1
     }
