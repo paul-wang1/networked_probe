@@ -9,7 +9,7 @@ esp_mqtt_client_handle_t mqtt_init() {
     }
     ESP_ERROR_CHECK(ret);
     
-    /* Set up Wifi for MQTT Communication */
+    // Connect to Wifi
     printf("Connecting to WiFi...");
     wifi_connect(WIFI_SSID, WIFI_PASS);
 

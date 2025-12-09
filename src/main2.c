@@ -99,10 +99,11 @@ void app_main() {
         printf("This shouldn't be printing\n");
     }
 }
-    /* Old but useful reference code */
 
-    // Send reading to server
-    // char ic_output[50];
-    // sprintf(ic_output, "%.4f", ic_temp); // save output float as a string
-    // esp_mqtt_client_publish(client, "jgarci21/iteration1/ic_temp", ic_output, 0, 0, 0);
+/* Old but useful reference code */
+
+// Send reading to server
+// char ic_output[50];
+// sprintf(ic_output, "%.4f", ic_temp); // save output float as a string
+// esp_mqtt_client_publish(client, "jgarci21/iteration1/ic_temp", ic_output, 0, 0, 0);
 

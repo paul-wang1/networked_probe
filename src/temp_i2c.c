@@ -26,6 +26,7 @@ void i2c_temp_init(i2c_master_dev_handle_t *dev_handle) {
     // ESP_ERROR_CHECK(i2c_master_bus_add_device(bus_handle, &dev_cfg, &dev_handle));
 }
 
+/* Configure the temp sensor to be in oneshot mode */
 void set_oneshot_mode(i2c_master_dev_handle_t *dev_handle) {
     // Set up the write buffer needed to put sensor into shutdown mode.
     uint8_t write_buffer[3];
@@ -43,6 +44,7 @@ void set_oneshot_mode(i2c_master_dev_handle_t *dev_handle) {
     }
 }
     
+/* Read from oneshot and return its current temperature */
 float read_oneshot(i2c_master_dev_handle_t *dev_handle) {
     // Similar to the one for set-up except we set the oneshot bit = 1
     uint8_t write_buffer[3];

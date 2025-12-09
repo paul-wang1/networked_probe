@@ -1,6 +1,5 @@
-// ESP32-C3 I2C HAL
 #include "freertos/FreeRTOS.h" // for vTaskDelay
-#include "driver/i2c_master.h"
+#include "driver/i2c_master.h" // ESP32-C3 I2C HAL
 
 // Constants For I2C Communication
 #define I2C_MASTER_SCL_IO 3
